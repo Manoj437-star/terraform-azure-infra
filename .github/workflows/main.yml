@@ -1,9 +1,11 @@
-name: Terraform Azure Deployment
+name: Terraform Infrastructure CI/CD
 
 on:
   push:
     branches:
       - main
+
+  workflow_dispatch:
 
 permissions:
   id-token: write
@@ -18,20 +20,18 @@ env:
 jobs:
 
   terraform:
-    name: Terraform
+    name: Terraform Infrastructure
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: Env/Dev
+    environment: Dev
 
     steps:
 
-      # 1. Checkout
+      # 1. Checkout source code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Azure Login
+      # 2. Login to Azure using OIDC
       - name: Azure Login
         uses: azure/login@v2
         with:
@@ -39,26 +39,34 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # 3. Terraform Setup
+      # 3. Install Terraform
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
 
-      # 4. Terraform Init
-      - name: Terraform Init
-        run: terraform init
-
-      # 5. Terraform Format
+      # 4. Format Terraform code
       - name: Terraform Format
         run: terraform fmt -recursive
 
-      # 6. Terraform Validate
+      # 5. Verify Terraform formatting
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      # 6. Initialize Terraform
+      - name: Terraform Init
+        working-directory: Env/Dev
+        run: terraform init
+
+      # 7. Validate Terraform configuration
       - name: Terraform Validate
+        working-directory: Env/Dev
         run: terraform validate
 
-      # 7. Terraform Plan
+      # 8. Create Terraform Plan
       - name: Terraform Plan
-        run: terraform plan
+        working-directory: Env/Dev
+        run: terraform plan -out=tfplan
 
-      # 8. Terraform Apply
+      # 9. Apply Terraform Plan
       - name: Terraform Apply
-        run: terraform apply -auto-approve
+        working-directory: Env/Dev
+        run: terraform apply -auto-approve tfplan
