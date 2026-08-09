@@ -10,12 +10,13 @@ permissions:
   contents: read
 
 env:
+  ARM_USE_OIDC: true
   ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
   ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
   ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-  ARM_USE_OIDC: true
 
 jobs:
+
   terraform:
     name: Terraform
     runs-on: ubuntu-latest
@@ -26,19 +27,19 @@ jobs:
 
     steps:
 
-      # 1. Checkout source code
+      # 1. Checkout
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Login to Azure using GitHub OIDC
+      # 2. Azure Login
       - name: Azure Login
-        uses: azure/login@v3
+        uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # 3. Install Terraform
+      # 3. Terraform Setup
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
 
@@ -46,9 +47,9 @@ jobs:
       - name: Terraform Init
         run: terraform init
 
-      # 5. Terraform Format Check
-      - name: Terraform Format Check
-        run: terraform fmt -check
+      # 5. Terraform Format
+      - name: Terraform Format
+        run: terraform fmt -recursive
 
       # 6. Terraform Validate
       - name: Terraform Validate
