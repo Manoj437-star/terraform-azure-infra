@@ -69,7 +69,7 @@ variable "virtual_machines" {
     os_disk = optional(object({
       caching              = optional(string, "ReadWrite")
       storage_account_type = optional(string, "Premium_LRS")
-    }), {
+      }), {
       caching              = "ReadWrite"
       storage_account_type = "Premium_LRS"
     })
