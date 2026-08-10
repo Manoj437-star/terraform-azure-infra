@@ -10,6 +10,7 @@ on:
       - main
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
@@ -23,40 +24,48 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Setup Terraform
+      # 2. Login to Azure using OIDC
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # 3. Setup Terraform
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
 
-      # 3. Terraform Format
+      # 4. Terraform Format
       - name: Terraform Format
         run: terraform fmt -recursive
 
-      # 4. Terraform Format Check
+      # 5. Terraform Format Check
       - name: Terraform Format Check
         run: terraform fmt -check -recursive
 
-      # 5. Terraform Init
+      # 6. Terraform Init
       - name: Terraform Init
         working-directory: Env/Dev
         run: terraform init
 
-      # 6. Terraform Validate
+      # 7. Terraform Validate
       - name: Terraform Validate
         working-directory: Env/Dev
         run: terraform validate
 
-      # 7. Trivy IaC Security Scan
+      # 8. Trivy IaC Security Scan
       - name: Trivy IaC Security Scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-            scan-type: config
-            scan-ref: .
-            severity: CRITICAL,HIGH
-            exit-code: 1
-            format: table
-            output: trivy-report.txt
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: 1
+          format: table
+          output: trivy-report.txt
 
-      # 8. Upload Trivy Report
+      # 9. Upload Trivy Report
       - name: Upload Trivy Report
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,12 +73,12 @@ jobs:
           name: trivy-security-report
           path: trivy-report.txt
 
-      # 9. Terraform Plan
+      # 10. Terraform Plan
       - name: Terraform Plan
         working-directory: Env/Dev
         run: terraform plan -out=tfplan
 
-      # 10. Upload Terraform Plan
+      # 11. Upload Terraform Plan
       - name: Upload Terraform Plan
         uses: actions/upload-artifact@v4
         with:
