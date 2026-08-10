@@ -1,0 +1,77 @@
+name: Terraform CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  terraform-ci:
+    name: Terraform CI
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # 1. Checkout source code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Setup Terraform
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      # 3. Terraform Format
+      - name: Terraform Format
+        run: terraform fmt -recursive
+
+      # 4. Terraform Format Check
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      # 5. Terraform Init
+      - name: Terraform Init
+        working-directory: Env/Dev
+        run: terraform init
+
+      # 6. Terraform Validate
+      - name: Terraform Validate
+        working-directory: Env/Dev
+        run: terraform validate
+
+      # 7. Trivy IaC Security Scan
+      - name: Trivy IaC Security Scan
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: 1
+          format: table
+          output: trivy-report.txt
+
+      # 8. Upload Trivy Report
+      - name: Upload Trivy Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-security-report
+          path: trivy-report.txt
+
+      # 9. Terraform Plan
+      - name: Terraform Plan
+        working-directory: Env/Dev
+        run: terraform plan -out=tfplan
+
+      # 10. Upload Terraform Plan
+      - name: Upload Terraform Plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan
+          path: Env/Dev/tfplan
