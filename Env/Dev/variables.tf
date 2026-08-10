@@ -84,3 +84,51 @@ variable "virtual_machines" {
     tags = optional(map(string), {})
   }))
 }
+variable "load_balancers" {
+  description = "Map of Azure Load Balancers for the environment."
+
+  type = map(object({
+    name                = string
+    resource_group_name = string
+    location            = string
+    sku                 = optional(string, "Standard")
+
+    frontend_ip_configurations = map(object({
+      name                 = string
+      public_ip_key        = optional(string, null)
+      subnet_key           = optional(string, null)
+      private_ip_address   = optional(string, null)
+    }))
+
+    backend_pools = map(object({
+      name = string
+    }))
+
+    probes = map(object({
+      name                = string
+      protocol            = string
+      port                = number
+      request_path        = optional(string, null)
+      interval_in_seconds = optional(number, 15)
+      number_of_probes    = optional(number, 2)
+    }))
+
+    rules = map(object({
+      name                           = string
+      protocol                       = string
+      frontend_port                  = number
+      backend_port                   = number
+      frontend_ip_configuration_name = string
+      backend_pool_name              = string
+      probe_name                     = string
+      idle_timeout_in_minutes        = optional(number, 4)
+    }))
+
+    tags = optional(map(string), {})
+  }))
+
+  validation {
+    condition     = length(var.load_balancers) > 0
+    error_message = "At least one Load Balancer must be provided."
+  }
+}

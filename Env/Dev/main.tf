@@ -20,7 +20,7 @@ module "subnet" {
 
 module "public_ip" {
   depends_on = [module.resource_group]
-  source = "../../Modules/azurerm_public_ip"
+  source     = "../../Modules/azurerm_public_ip"
 
   public_ips = var.public_ips
 }
@@ -62,6 +62,76 @@ module "linux_vm" {
       os_disk                = vm.os_disk
       source_image_reference = vm.source_image_reference
       tags                   = vm.tags
+    }
+  }
+}
+module "load_balancer" {
+  source = "../../Modules/azurerm_load_balancer"
+
+  load_balancers = {
+    lb-dev = {
+      name                = "lb-dev"
+      resource_group_name = "rg-dev"
+      location            = "Australia East"
+      sku                 = "Standard"
+
+      frontend_ip_configurations = {
+        public = {
+          name                 = "frontend-public"
+          public_ip_address_id = module.public_ip.ids["pip-lb"]
+          subnet_id            = null
+          private_ip_address   = null
+        }
+      }
+
+      backend_pools = {
+        app = {
+          name = "backend-app"
+        }
+      }
+
+      backend_pool_associations = {
+        vm1 = {
+          backend_pool_name     = "app"
+          network_interface_id  = module.network_interface.ids["vm-app-1"]
+          ip_configuration_name = "internal"
+        }
+
+        vm2 = {
+          backend_pool_name     = "app"
+          network_interface_id  = module.network_interface.ids["vm-app-2"]
+          ip_configuration_name = "internal"
+        }
+      }
+
+      probes = {
+        http = {
+          name                = "http-probe"
+          protocol            = "Http"
+          port                = 80
+          request_path        = "/"
+          interval_in_seconds = 15
+          number_of_probes    = 2
+        }
+      }
+
+      rules = {
+        http = {
+          name                           = "http-rule"
+          protocol                       = "Tcp"
+          frontend_port                  = 80
+          backend_port                   = 80
+          frontend_ip_configuration_name = "frontend-public"
+          backend_pool_name              = "app"
+          probe_name                     = "http"
+          idle_timeout_in_minutes        = 4
+        }
+      }
+
+      tags = {
+        Environment = "Dev"
+        Role        = "load-balancer"
+      }
     }
   }
 }
