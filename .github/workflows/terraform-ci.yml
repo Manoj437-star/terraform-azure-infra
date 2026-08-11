@@ -17,6 +17,7 @@ jobs:
   terraform-ci:
     name: Terraform CI
     runs-on: ubuntu-latest
+    environment: Dev
 
     steps:
 
