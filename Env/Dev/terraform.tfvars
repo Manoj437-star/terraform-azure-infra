@@ -70,7 +70,8 @@ virtual_machines = {
     }
 
     tags = {
-      Role = "app"
+      Role    = "app"
+      Project = "terraform-demo"
     }
   }
   vm-app-2 = {
@@ -145,7 +146,7 @@ public_ips = {
 
     allocation_method = "Static"
     sku               = "Standard"
-    ip_version         = "IPv4"
+    ip_version        = "IPv4"
 
     domain_name_label = null
 
@@ -165,9 +166,9 @@ load_balancers = {
 
     frontend_ip_configurations = {
       public = {
-        name          = "frontend-public"
-        public_ip_key = "pip-lb"
-        subnet_key    = null
+        name               = "frontend-public"
+        public_ip_key      = "pip-lb"
+        subnet_key         = null
         private_ip_address = null
       }
     }
